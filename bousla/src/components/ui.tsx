@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useI18n } from '../i18n';
 import { ApiError } from '../api/types';
 import type { MessageKey } from '../i18n/en';
@@ -79,29 +80,38 @@ export function Stat({ icon, value, label, tone }: { icon: string; value: ReactN
   );
 }
 
-/** Accessible dialog: focus moves in, Escape closes, focus returns on close. */
+/**
+ * Accessible dialog: Escape closes, focus returns on close.
+ * Focus goes to the dialog itself, not to a field, so phones do not pop the
+ * keyboard on open. Setup runs once per opening: parent re-renders (timer
+ * ticks, notification refreshes, screen resizes) never re-run it.
+ * Rendered into <body> so it is fixed to the screen, not to the animated page
+ * (a transformed ancestor would otherwise make `position: fixed` page-sized).
+ */
 export function Modal({ title, onClose, children, labelledBy }: { title?: string; onClose: () => void; children: ReactNode; labelledBy?: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
-    const first = ref.current?.querySelector<HTMLElement>('input, select, textarea, button');
-    first?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    ref.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCloseRef.current(); };
     document.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
     return () => {
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = '';
-      prev?.focus?.();
+      prev?.focus?.({ preventScroll: true });
     };
-  }, [onClose]);
-  return (
-    <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label={title} aria-labelledby={labelledBy} ref={ref}>
+  }, []);
+  return createPortal(
+    <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onCloseRef.current(); }}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label={title} aria-labelledby={labelledBy} ref={ref} tabIndex={-1}>
         {title && <h2>{title}</h2>}
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

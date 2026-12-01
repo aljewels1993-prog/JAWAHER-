@@ -331,10 +331,14 @@ textarea.input { min-height: 90px; resize: vertical; }
 }
 @keyframes fade { from { opacity: 0; } }
 .modal {
-  width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto;
+  width: 100%; max-width: 560px;
+  max-height: 92vh;  /* fallback for older browsers */
+  max-height: 92dvh; /* follows the visible area when the phone keyboard opens */
+  overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
   background: #fff; border-radius: var(--r-xl) var(--r-xl) 0 0; padding: 22px 18px calc(22px + var(--safe-b));
   box-shadow: var(--shadow-lg); animation: sheet 0.3s cubic-bezier(.2,.9,.3,1) both;
 }
+.modal:focus { outline: none; }
 .modal h2 { font-size: 1.3rem; margin-bottom: 14px; color: var(--navy); }
 .modal .actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 8px; }
 @keyframes sheet { from { transform: translateY(40px); opacity: 0; } }
